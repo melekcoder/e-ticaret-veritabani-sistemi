@@ -1,8 +1,6 @@
 PROJE BİLGİLERİ
 Proje adı: E-Ticaret Sistemi Veri Tabanı
-Öğrenci: Melek Efe
-Öğrenci no: 2407231077
-Ders: Veri Tabanı Yönetim Sistemleri
+
 
 PROJE AÇIKLAMASI
 Bu projede bir e-ticaret sistemi MySQL kullanılarak tasarlanmışdır.
