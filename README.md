@@ -1,6 +1,11 @@
 # E-Ticaret Veritabanı Sistemi
 
-MySQL ile tasarlanmış bir e-ticaret veritabanı. Müşterileri, adresleri, ürünleri, kategorileri, satıcıları, siparişleri, değerlendirmeleri ve iadeleri kapsar. Proje; örnek veriler, sorgu örnekleri, bir trigger, iki saklı yordam ve iki fonksiyon içerir.
+MySQL ile tasarlanmış bir e-ticaret veritabanı. Müşterileri, adresleri, ürünleri, kategorileri, satıcıları, siparişleri, değerlendirmeleri ve iadeleri kapsar. Proje; örnek veriler, sorgu örnekleri, iki trigger, iki saklı yordam ve iki fonksiyon içerir.
+
+**Veri bütünlüğü:**
+- Her sipariş satırı, ürünün **satış anındaki fiyatını** (`birim_fiyat`) saklar. Ürünün fiyatı sonradan değişse de eski siparişlerin tutarları doğru kalır.
+- Stok yetmeyen bir sipariş satırı eklenemez; `stok_kontrol` trigger'ı anlaşılır bir hata mesajı verir.
+- `CHECK` kısıtları sayesinde stok ve fiyat eksiye düşemez, sipariş miktarı 0 veya negatif olamaz.
 
 ## Veritabanı yapısı
 
@@ -59,6 +64,7 @@ erDiagram
         int siparis_id PK, FK
         int urun_id PK, FK
         int miktar
+        decimal birim_fiyat
     }
     Degerlendirme {
         int degerlendirme_id PK
@@ -92,8 +98,8 @@ erDiagram
 | 3.a | Toplama fonksiyonu | Ortalama ürün fiyatı (`AVG`) |
 | 3.b | `UPDATE` | Bir ürünün fiyatını güncelleme |
 | 3.c | `INSERT` | Yeni müşteri ekleme |
-| 3.d | Trigger | `stok_azalt`: siparişe ürün eklenince stok otomatik düşer |
-| 3.e | `JOIN` | Sipariş, müşteri ve ürün bilgilerini birleştirme |
+| 3.d | Trigger | `stok_kontrol`: stok yetmiyorsa ekleme hata verir; `stok_azalt`: siparişe ürün eklenince stok otomatik düşer |
+| 3.e | `JOIN` | Sipariş, müşteri ve ürün bilgileri; birim fiyat ve satır tutarıyla |
 | 3.f | `GROUP BY` / `ORDER BY` | Kategori başına ürün sayısı ve ortalama fiyat |
 | 3.g | İç içe sorgu | Ortalamanın üstündeki ürünler; sipariş vermiş müşteriler |
 | 3.h | Saklı yordam | `MusteriSiparisleri`, `KategoriUrunleri` |
@@ -115,10 +121,9 @@ mysql -u root -p < sistem.sql
 mysql -u root -p < proje.sql
 ```
 
-> **Not:** `sistem.sql` veritabanını sıfırdan oluşturur. İkinci kez çalıştırmadan önce mevcut veritabanını silin:
-> `DROP DATABASE ETicaretSistemi;`
+> **Not:** `sistem.sql` her çalıştırıldığında veritabanını sıfırdan kurar; varsa eski veritabanı ve içindeki veriler silinir. Baştan başlamak için iki dosyayı aynı sırayla yeniden çalıştırmanız yeterlidir.
 
 ## Kullanılan teknolojiler
 
 - MySQL 8.0
-- SQL: tablolar, yabancı anahtarlar, `CHECK` kısıtı, trigger, saklı yordam, fonksiyon
+- SQL: tablolar, yabancı anahtarlar, `CHECK` kısıtları, trigger'lar (`SIGNAL` ile hata üretme), saklı yordam, fonksiyon

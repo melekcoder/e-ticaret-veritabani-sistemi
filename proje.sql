@@ -31,11 +31,11 @@ INSERT INTO Siparis (musteri_id, adres_id, toplam_tutar) VALUES
 (1, 1, 26500.00), 
 (2, 2, 120.00);
 
--- Sipariş Detay Ekleme (Hangi siparişte hangi üründen kaç tane var)
-INSERT INTO Siparis_Detay (siparis_id, urun_id, miktar) VALUES 
-(1, 1, 1), 
-(1, 3, 1), 
-(2, 4, 1); 
+-- Sipariş Detay Ekleme (Hangi siparişte hangi üründen kaç tane, hangi fiyattan var)
+INSERT INTO Siparis_Detay (siparis_id, urun_id, miktar, birim_fiyat) VALUES
+(1, 1, 1, 25000.00),
+(1, 3, 1, 1500.00),
+(2, 4, 1, 120.00);
 
 -- Değerlendirme Ekleme
 INSERT INTO Degerlendirme (musteri_id, urun_id, satici_id, puan, yorum) VALUES 
@@ -64,6 +64,30 @@ VALUES ('Zeynep', 'Arslan');
 
 
 -- 3.d Trigger oluşturma
+-- stok_kontrol: stok yetmiyorsa sipariş detayını hiç eklemez, anlaşılır bir hata verir
+DROP TRIGGER IF EXISTS stok_kontrol;
+
+DELIMITER //
+
+CREATE TRIGGER stok_kontrol
+BEFORE INSERT ON Siparis_Detay
+FOR EACH ROW
+BEGIN
+    DECLARE mevcut_stok INT;
+
+    SELECT adet INTO mevcut_stok
+    FROM Urun
+    WHERE urun_id = NEW.urun_id;
+
+    IF mevcut_stok < NEW.miktar THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Yetersiz stok: siparis miktari mevcut stoktan fazla.';
+    END IF;
+END //
+
+DELIMITER ;
+
+-- stok_azalt: sipariş detayı eklenince ürünün stoğunu düşürür
 DROP TRIGGER IF EXISTS stok_azalt;
 
 DELIMITER //
@@ -86,14 +110,25 @@ VALUES (3, 3, 45000.00);
 
 SET @yeni_siparis_id = LAST_INSERT_ID();
 
-INSERT INTO Siparis_Detay (siparis_id, urun_id, miktar)
-VALUES (@yeni_siparis_id, 2, 1);
+-- Birim fiyat, ürünün o anki fiyatından alınır
+SELECT fiyat INTO @birim_fiyat
+FROM Urun
+WHERE urun_id = 2;
+
+INSERT INTO Siparis_Detay (siparis_id, urun_id, miktar, birim_fiyat)
+VALUES (@yeni_siparis_id, 2, 1, @birim_fiyat);
 
 
 -- 3.d Trigger sonucunu kontrol etme
 SELECT urun_id, urun_adi, adet
 FROM Urun
 WHERE urun_id = 2;
+
+-- 3.d Yetersiz stok denemesi
+-- Bu satırı ayrıca çalıştırırsanız 'Yetersiz stok' hatası alırsınız ve stok değişmez.
+-- (Yorum satırı olarak bırakıldı, yoksa dosyanın geri kalanı çalışmazdı.)
+-- INSERT INTO Siparis_Detay (siparis_id, urun_id, miktar, birim_fiyat)
+-- VALUES (3, 3, 999, 1500.00);
 
 
 -- 3.e Başarılı JOIN sorgusu
@@ -103,6 +138,8 @@ SELECT
     m.soyad,
     u.urun_adi,
     sd.miktar,
+    sd.birim_fiyat,
+    sd.miktar * sd.birim_fiyat AS satir_tutari,
     s.toplam_tutar
 FROM Siparis s
 JOIN Musteri m ON s.musteri_id = m.musteri_id

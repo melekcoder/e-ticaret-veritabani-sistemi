@@ -1,5 +1,7 @@
--- Veritabanını oluştur ve kullanmaya başla
-CREATE DATABASE ETicaretSistemi;
+-- Veritabanını sıfırdan oluştur ve kullanmaya başla
+-- (Dosya tekrar çalıştırılabilsin diye varsa önce eskisini siler.)
+DROP DATABASE IF EXISTS ETicaretSistemi;
+CREATE DATABASE ETicaretSistemi CHARACTER SET utf8mb4;
 USE ETicaretSistemi;
 
 -- 1. Müşteri Tablosu
@@ -39,6 +41,8 @@ CREATE TABLE Urun (
     adet INT NOT NULL,
     kategori_id INT,
     satici_id INT,
+    CONSTRAINT chk_urun_fiyat CHECK (fiyat >= 0),
+    CONSTRAINT chk_urun_adet CHECK (adet >= 0),   -- stok eksiye düşemez
     FOREIGN KEY (kategori_id) REFERENCES Kategori(kategori_id),
     FOREIGN KEY (satici_id) REFERENCES Satici(satici_id)
 );
@@ -59,6 +63,9 @@ CREATE TABLE Siparis_Detay (
     siparis_id INT,
     urun_id INT,
     miktar INT NOT NULL,
+    birim_fiyat DECIMAL(10,2) NOT NULL,   -- satış anındaki fiyat; ürün fiyatı sonradan değişse de korunur
+    CONSTRAINT chk_detay_miktar CHECK (miktar > 0),
+    CONSTRAINT chk_detay_birim_fiyat CHECK (birim_fiyat >= 0),
     PRIMARY KEY (siparis_id, urun_id),
     FOREIGN KEY (siparis_id) REFERENCES Siparis(siparis_id) ON DELETE CASCADE,
     FOREIGN KEY (urun_id) REFERENCES Urun(urun_id)
